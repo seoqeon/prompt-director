@@ -61,17 +61,34 @@
 
   /* ---------- AI 실행: Gemini 또는 복사 모드 ---------- */
   async function run(mode, payload, label) {
-    if (state.mode === "api") {
+    while (state.mode === "api") {
       const agent = startAgent(mode, label);
+      let d = {}, ok = false;
       try {
         const r = await fetch("api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode, payload }) });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || `서버 오류 (${r.status})`);
+        d = await r.json().catch(() => ({}));
+        ok = r.ok;
+        if (!ok && !d.error) d.error = `서버 오류 (${r.status})`;
+      } catch (e) { d = { error: "서버에 연결하지 못했어요: " + e.message, busy: true }; }
+      if (ok) {
         await agent.finish();
+        banner(d.fallback ? `기본 모델(${esc(state.model)})이 혼잡해서 <b>${esc(d.model)}</b>로 처리했어요.` : "");
         return { result: d.result, source: "gemini" };
-      } catch (e) { agent.stop(); throw e; }
+      }
+      agent.stop();
+      // 실패: 다시 시도하거나, 이번 요청만 복사 모드로 이어가거나, 멈추기
+      const pick = await choose(`오류: ${esc(d.error)}`, d.busy ? [["retry", "다시 시도"], ["copy", "복사 모드로 진행"], ["cancel", "닫기"]] : [["copy", "복사 모드로 진행"], ["cancel", "닫기"]]);
+      if (pick === "copy") break;
+      if (pick === "cancel") throw new Error("cancel");
     }
     return { result: await copyMode(mode, payload, label), source: "copy" };
+  }
+
+  function choose(html, options) {
+    return new Promise((resolve) => {
+      banner(`<span>${html}</span><span class="bbtns">${options.map(([k, l], i) => `<button type="button" class="${i ? "ghost" : "primary"} sm" data-k="${k}">${l}</button>`).join("")}</span>`);
+      $("#banner").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { banner(""); resolve(b.dataset.k); }));
+    });
   }
 
   /* ---------- AI 작업 진행 패널 ----------

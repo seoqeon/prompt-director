@@ -46,8 +46,11 @@ Gemini가 응답하는 동안 각 스킬 프롬프트에 적힌 작업 순서를
 |---|---|---|
 | `GEMINI_API_KEY` | AI 실행에 필요 | [Google AI Studio](https://aistudio.google.com/apikey)에서 발급 |
 | `GEMINI_MODEL` | 선택 | 기본값 `gemini-flash-latest` |
+| `GEMINI_FALLBACK_MODELS` | 선택 | 기본 모델이 혼잡(503·429)할 때 넘어갈 모델, 쉼표로 구분. 기본값 `gemini-flash-lite-latest` |
 | `SHEETS_URL` | 아카이브에 필요 | Apps Script 웹 앱 URL (`…/exec`) |
 | `SHEETS_TOKEN` | 아카이브에 필요 | Apps Script `setup` 실행 로그에 나온 값 |
+
+**Gemini가 혼잡할 때:** 같은 모델로 한 번 더 시도하고, 그래도 안 되면 대체 모델로 처리합니다. 대체 모델을 쓰면 화면에 알려줍니다. 모두 실패하면 **다시 시도 / 복사 모드로 진행** 중에서 고를 수 있어서, 작업이 끊기지 않습니다.
 
 키와 토큰은 서버에만 둡니다. 브라우저 코드나 화면에는 나오지 않습니다.
 - `GEMINI_API_KEY`가 없으면: **Copy mode**로 동작합니다. 프롬프트를 복사해 다른 AI에 붙여넣고 답을 가져오는 방식입니다.
@@ -135,7 +138,7 @@ Artlist는 여러 모델(Kling, Veo 등)을 고르는 플랫폼입니다. Artlis
 ## 테스트
 
 ```bash
-npm test   # 자동 테스트 15개: 프롬프트 생성, Gemini 서버 함수, Sheets 중계, Apps Script 모의 실행
+npm test   # 자동 테스트 17개: 프롬프트 생성, Gemini 서버 함수(재시도·대체 모델 포함), Sheets 중계, Apps Script 모의 실행
 ```
 
 브라우저 흐름 테스트 결과는 `docs/작업이력.md`에 있습니다. 복사 모드, Gemini 모드(응답 모의), 아카이브, 토큰 화면, 동작 줄이기 설정, 모바일 375px를 확인했습니다.

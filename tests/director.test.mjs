@@ -50,7 +50,7 @@ test("키가 있으면 지침을 systemInstruction으로, 키를 헤더로 보�
   };
   const r = await handle(req("/api/run", { mode: "generate", payload: { input } }), { key: "secret", model: "test-model", fetchImpl });
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { result: { concept: "ok" }, model: "test-model" });
+  assert.deepEqual(await r.json(), { result: { concept: "ok" }, model: "test-model", fallback: false });
   assert.match(sent.url, /models\/test-model:generateContent$/);
   assert.equal(sent.opts.headers["x-goog-api-key"], "secret");
   assert.ok(!sent.url.includes("secret"), "키가 URL에 들어가지 않아야 함");
@@ -87,4 +87,32 @@ test("아카이브: 토큰 불일치 401, HTML 응답 502, 잘못된 action 400"
   assert.equal((await handle(req("/api/archive", { action: "list" }), deps(new Response("<html>login</html>")))).status, 502);
   assert.equal((await handle(req("/api/archive", { action: "drop" }), deps(new Response("{}")))).status, 400);
   assert.equal((await handle(req("/api/archive", { action: "save", record: {} }), deps(new Response("{}")))).status, 400);
+});
+
+test("혼잡(503)이면 한 번 더 시도하고, 그래도 안 되면 대체 모델로 처리한다", async () => {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    const model = url.match(/models\/([^:]+)/)[1];
+    calls.push(model);
+    if (model === "busy-model") return new Response(JSON.stringify({ error: { message: "high demand" } }), { status: 503 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"concept":"lite"}' }] } }] }));
+  };
+  const r = await handle(req("/api/run", { mode: "generate", payload: { input } }), { key: "k", model: "busy-model", fallbacks: "lite-model", fetchImpl, sleep: async () => {} });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { result: { concept: "lite" }, model: "lite-model", fallback: true });
+  assert.deepEqual(calls, ["busy-model", "busy-model", "lite-model"]);
+});
+
+test("모든 모델이 혼잡하면 503과 busy 표시, 키 오류는 대체 없이 바로 알린다", async () => {
+  const busy = async () => new Response(JSON.stringify({ error: { message: "high demand" } }), { status: 503 });
+  const r = await handle(req("/api/run", { mode: "clarify", payload: { input } }), { key: "k", model: "a", fallbacks: "b", fetchImpl: busy, sleep: async () => {} });
+  assert.equal(r.status, 503);
+  const d = await r.json();
+  assert.equal(d.busy, true);
+  assert.match(d.error, /a \(503\), a \(503\), b \(503\), b \(503\)/);
+  let n = 0;
+  const bad = async () => { n++; return new Response(JSON.stringify({ error: { message: "API key not valid" } }), { status: 400 }); };
+  const r2 = await handle(req("/api/run", { mode: "clarify", payload: { input } }), { key: "k", model: "a", fallbacks: "b", fetchImpl: bad, sleep: async () => {} });
+  assert.equal(r2.status, 502);
+  assert.equal(n, 1);
 });

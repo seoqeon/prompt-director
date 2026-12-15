@@ -3,6 +3,9 @@
 import PD from "../../public/prompts.js";
 
 const DEFAULT_MODEL = "gemini-flash-latest";
+const DEFAULT_FALLBACKS = "gemini-flash-lite-latest";
+const BUSY = new Set([429, 500, 503, 504]); // 혼잡·일시 오류 → 다시 시도할 만한 상태
+const DEADLINE_MS = 45000; // Netlify 동기 함수 실행 한도(60초)보다 여유 있게
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), {
@@ -37,6 +40,34 @@ export async function callGemini(prompt, { key, model, fetchImpl = fetch }) {
   const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
   if (!text) throw new Error("Gemini가 빈 응답을 보냈습니다. (안전 필터 또는 모델 이름을 확인하세요)");
   return PD.parseJSON(text);
+}
+
+// 혼잡하면 잠시 기다렸다 다시 시도하고, 그래도 안 되면 다음 모델로 넘어갑니다.
+export async function generateWithFallback(prompt, { key, models, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now }) {
+  const start = now();
+  const tried = [];
+  let last;
+  for (const model of models) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      if (now() - start > DEADLINE_MS) break;
+      try {
+        const result = await callGemini(prompt, { key, model, fetchImpl });
+        return { result, model, tried };
+      } catch (e) {
+        last = e;
+        tried.push(`${model}${e.status ? ` (${e.status})` : ""}`);
+        if (!BUSY.has(e.status)) {
+          if (e.status === 404) break; // 모델 이름이 없으면 다음 모델로
+          throw e; // 키 오류 등은 바로 알림
+        }
+        if (attempt === 1) await sleep(1500);
+      }
+    }
+  }
+  const err = new Error(`Gemini 모델이 지금 혼잡해요. 잠시 후 다시 시도하거나 복사 모드로 진행하세요. (시도: ${tried.join(", ")})`);
+  err.status = last?.status || 503;
+  err.busy = true;
+  throw err;
 }
 
 export async function handle(req, deps = {}) {
@@ -83,10 +114,12 @@ export async function handle(req, deps = {}) {
     }
     try {
       const prompt = PD.buildPrompt(mode, payload);
-      const result = await callGemini(prompt, { key, model, fetchImpl: deps.fetchImpl });
-      return json(200, { result, model });
+      const fallbacks = (deps.fallbacks ?? env("GEMINI_FALLBACK_MODELS") ?? DEFAULT_FALLBACKS).split(",").map((m) => m.trim()).filter(Boolean);
+      const models = [...new Set([model, ...fallbacks])];
+      const out = await generateWithFallback(prompt, { key, models, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
+      return json(200, { result: out.result, model: out.model, fallback: out.model !== model });
     } catch (e) {
-      return json(e.status && e.status < 500 ? 502 : 500, { error: e.message });
+      return json(e.busy ? 503 : e.status && e.status < 500 ? 502 : 500, { error: e.message, busy: !!e.busy });
     }
   }
 

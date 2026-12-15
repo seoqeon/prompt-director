@@ -52,6 +52,8 @@ body.nosteps .steps { display: none; }
 .flow b::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-amber); margin-right: 10px; vertical-align: middle; }
 .flow p { margin: 0; color: var(--color-mute); font-size: var(--font-size-body-sm); }
 
+.banner .bbtns { display: inline-flex; gap: var(--space-2); margin-left: var(--space-3); flex-wrap: wrap; vertical-align: middle; }
+.banner .bbtns .primary { color: var(--color-on-amber); }
 .banner { margin: 16px clamp(16px, 4vw, 40px) 0; padding: 10px 14px; border: 1px solid var(--color-amber); color: var(--color-amber); border-radius: var(--radius-md); font-size: var(--font-size-small); }
 .wrap { max-width: var(--size-content); margin: 0 auto; padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 40px) 80px; }
 .view { display: none; }
