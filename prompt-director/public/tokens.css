@@ -1,0 +1,50 @@
+/* 자동 생성 파일 — tokens/tokens.json을 고친 뒤 npm run tokens 로 다시 만드세요 */
+:root {
+  color-scheme: dark;
+  --color-bg: #0e0d0c; /* 화면 바탕 — 검정 */
+  --color-panel: #161513; /* 입력칸·카드 바탕 */
+  --color-raised: #22201c; /* 타임라인 막대처럼 한 단계 떠 있는 면 */
+  --color-ink: #efe8da; /* 본문 글자 — 아이보리, 사용자 지정 표시 */
+  --color-mute: #a39d91; /* 보조 글자, 라벨 */
+  --color-line: rgba(239, 232, 218, 0.14); /* 구분선, 테두리 */
+  --color-amber: #e8a63a; /* 포인트 — 주요 버튼, 선택 상태, AI 보완 표시 */
+  --color-amber-soft: rgba(232, 166, 58, 0.14); /* 앰버 배경 강조 */
+  --color-on-amber: #17120a; /* 앰버 버튼 위 글자 */
+  --color-red: #e0705a; /* 충돌, 실패, 길이 초과 */
+  --color-red-soft: rgba(224, 112, 90, 0.16); /* 실패 선택 배경 */
+  --color-scrim: rgba(0, 0, 0, 0.7); /* 대화상자 뒤 배경 */
+  --color-veil: rgba(14, 13, 12, 0.82); /* 작업 중 화면 덮개 */
+  --font-family-base: Pretendard, "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; /* 모든 글자에 쓰는 고딕 한 가지 */
+  --font-size-caption: 12px; /* 칩, 눈금, 작은 라벨 */
+  --font-size-label: 13px; /* 입력 라벨, 보조 설명 */
+  --font-size-small: 14px; /* 설명 문장 */
+  --font-size-body-sm: 15px; /* 목록, 버튼 */
+  --font-size-body: 16px; /* 기본 본문 */
+  --font-size-lead: 17px; /* 강조 본문, 큰 프롬프트 */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-heavy: 800; /* 워드마크 */
+  --radius-xs: 4px; /* 타임라인 막대 */
+  --radius-sm: 6px; /* 버전 버튼 */
+  --radius-md: 8px; /* 입력칸, 버튼 */
+  --radius-lg: 10px; /* 프롬프트 상자, 검증 항목 */
+  --radius-xl: 12px; /* 질문 카드 */
+  --radius-xxl: 16px; /* 시작 페이지 예시 카드, 대화상자 */
+  --radius-pill: 99px; /* 칩, 상태 표시 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --size-target: 44px; /* 누르기 좋은 최소 높이 */
+  --size-content: 1240px; /* 본문 최대 폭 */
+  --motion-fast: 160ms; /* 버튼, 선택 */
+  --motion-base: 320ms; /* 결과 섹션 등장 */
+  --motion-stagger: 90ms; /* 섹션 사이 등장 간격 */
+  --motion-step: 1400ms; /* 작업 단계 표시가 다음 단계로 넘어가는 간격 */
+}

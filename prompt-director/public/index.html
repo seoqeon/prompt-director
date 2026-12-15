@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROMPT DIRECTOR</title>
+<meta name="claude:search" content="PROMPT DIRECTOR는 영상 아이디어를 영상 생성 AI용 영어 프롬프트로 바꿔주는 웹앱입니다. 부족한 정보를 되묻고, 사용자 지정과 AI 보완을 구분하고, 행동과 카메라를 타임라인으로 보여주며, 생성된 영상을 체크리스트로 검증해 프롬프트를 고칩니다. 검정 배경에 아이보리 글씨와 앰버 포인트를 쓴 고딕체 작업 화면입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="nosteps">
+<header class="top">
+  <button class="brand" id="brand" type="button" title="시작 페이지로">
+    <b>PROMPT DIRECTOR</b>
+    <span>Video ideas, in video language</span>
+  </button>
+  <nav class="side" aria-label="보조 메뉴">
+    <button type="button" data-go="archive">Archive</button>
+    <button type="button" data-go="tokens">Tokens</button>
+    <button id="status" class="status" type="button" title="연결 상태">확인 중…</button>
+  </nav>
+</header>
+
+<nav class="steps" id="steps" aria-label="단계">
+  <button data-step="brief">Brief</button>
+  <button data-step="clarify" disabled>Clarify</button>
+  <button data-step="result" disabled>Design</button>
+  <button data-step="verify" disabled>Verify</button>
+</nav>
+
+<div id="banner" class="banner" hidden></div>
+
+<main class="wrap">
+  <!-- 0. 시작 페이지 -->
+  <section id="v-home" class="view on">
+    <div class="hero">
+      <div class="hero-text">
+        <h1><span>Direct your scene</span> <span>in words AI understands.</span></h1>
+        <p>만들고 싶은 영상을 한 문장으로 적으면, 빠진 정보를 묻고 장면을 설계해서 영상 생성 AI에 바로 넣을 프롬프트로 바꿔드려요. 만든 영상을 평가하면 프롬프트를 고쳐 다음 버전을 만들어요.</p>
+        <div class="actions">
+          <button class="primary lg" id="h-start" type="button">Start</button>
+          <button class="ghost lg" id="h-resume" type="button" hidden>Resume</button>
+          <button class="ghost lg" id="h-example" type="button">See example</button>
+        </div>
+      </div>
+      <figure class="demo" aria-label="변환 예시">
+        <div class="d-in">
+          <small>Input</small>
+          <p>밤에 여자가 지하철 통로를 뛰어가는 영상</p>
+          <div class="tags"><span>Kling</span><span>5초</span><span>16:9</span></div>
+        </div>
+        <div class="d-arrow" aria-hidden="true">↓</div>
+        <div class="d-out">
+          <small>Final Prompt</small>
+          <p>A tense tracking shot following a woman from behind as she runs away from the camera down a long, empty subway corridor late at night… <span>At first</span> she sprints forward… <span>Then</span> she glances back over her shoulder… <span>Finally</span> she speeds up toward the darker far end.</p>
+          <div class="tags"><span class="u">User 8</span><span class="a">AI-filled 6</span><span>Flags 2</span></div>
+        </div>
+        <figcaption>예시 화면이에요</figcaption>
+      </figure>
+    </div>
+    <div class="flow">
+      <div><b>Clarify</b><p>결과를 크게 바꾸는 정보만 골라 최대 3개까지 물어봐요. 조명이나 색감처럼 AI가 채울 수 있는 건 묻지 않아요.</p></div>
+      <div><b>Design</b><p>내가 말한 것과 AI가 보완한 것을 나눠 보여주고, 행동과 카메라를 타임라인에 올려 충돌과 과밀을 확인해요.</p></div>
+      <div><b>Verify</b><p>실제로 만든 영상을 체크리스트로 평가하면, 실패한 부분만 고친 다음 버전과 바뀐 점을 보여줘요.</p></div>
+    </div>
+  </section>
+
+  <!-- 1. 아이디어 입력 -->
+  <section id="v-brief" class="view">
+    <form id="brief" class="brief" autocomplete="off">
+      <label class="big">
+        <span>Scene · 만들고 싶은 영상</span>
+        <textarea id="f-idea" rows="5" required placeholder="예) 밤에 여자가 지하철 통로를 뛰어가는 불안하고 공허한 영상"></textarea>
+      </label>
+      <div class="row">
+        <label><span>Tool</span><select id="f-tool"></select></label>
+        <label><span>Length (sec)</span>
+          <select id="f-duration">
+            <option value="">지정 안 함</option><option>5</option><option>8</option><option>10</option><option>15</option>
+          </select>
+        </label>
+        <label><span>Aspect ratio</span>
+          <select id="f-ratio"><option value="">지정 안 함</option><option>16:9</option><option>9:16</option><option>1:1</option><option>2.39:1</option></select>
+        </label>
+      </div>
+      <p class="toolnote" id="toolnote"></p>
+      <div class="row two">
+        <label><span>Must include · 꼭 들어갈 것</span><input id="f-include" placeholder="예) 손에 든 우산, 핸드헬드 느낌"></label>
+        <label><span>Exclude · 빼고 싶은 것</span><input id="f-exclude" placeholder="예) 다른 사람, 자막"></label>
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit" id="go">Analyze</button>
+        <button class="ghost" type="button" id="example">See example</button>
+      </div>
+    </form>
+    <aside class="how">
+      <h2>How it works</h2>
+      <ol>
+        <li><b>Clarify</b> 결과를 크게 바꾸는 정보가 빠졌으면 먼저 짧게 물어봐요.</li>
+        <li><b>Design</b> 사용자가 말한 것과 AI가 보완한 것을 나눠 보여주고, 행동과 카메라를 타임라인에 올려요.</li>
+        <li><b>Verify</b> 실제로 만든 영상을 체크리스트로 평가하면, 실패한 항목만 고친 다음 버전을 만들어요.</li>
+      </ol>
+      <p class="legend"><i class="u"></i>User-specified <i class="a"></i>AI-filled</p>
+    </aside>
+  </section>
+
+  <!-- 2. 되묻기 -->
+  <section id="v-clarify" class="view">
+    <h1 class="vh">A few quick questions</h1>
+    <p class="lead" id="c-reason"></p>
+    <div id="c-list" class="qlist"></div>
+    <div class="actions">
+      <button class="primary" id="c-go">Apply answers</button>
+      <button class="ghost" id="c-skip">Skip · AI가 보완</button>
+    </div>
+  </section>
+
+  <!-- 3. 설계 결과 -->
+  <section id="v-result" class="view">
+    <div class="vbar">
+      <div class="versions" id="versions"></div>
+      <div class="vtools"><span class="hint" id="r-saved"></span><button class="ghost sm" id="r-save">Save to archive</button><button class="ghost sm" id="r-edit">Edit brief</button></div>
+    </div>
+    <div id="r-changes"></div>
+    <p class="concept" id="r-concept"></p>
+
+    <div class="grid2">
+      <div class="block">
+        <h2><i class="u"></i>User-specified <small>사용자가 말한 것</small></h2>
+        <ul class="items" id="r-user"></ul>
+      </div>
+      <div class="block">
+        <h2><i class="a"></i>AI-filled <small>AI가 보완한 것</small></h2>
+        <ul class="items" id="r-ai"></ul>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Timeline <small>장면 및 동작 구성</small></h2>
+      <div id="r-timeline" class="tl"></div>
+    </div>
+
+    <div class="block">
+      <h2>Conflict check <small>충돌 및 구현 가능성</small></h2>
+      <div id="r-conflicts"></div>
+    </div>
+
+    <div class="block final">
+      <h2>Final Prompt</h2>
+      <div id="r-prompts"></div>
+    </div>
+
+    <div class="actions end">
+      <button class="primary" id="r-verify">I made the video → Verify</button>
+    </div>
+  </section>
+
+  <!-- 4. 검증 -->
+  <section id="v-verify" class="view">
+    <h1 class="vh">Verify the result</h1>
+    <p class="lead">영상 생성 도구에서 만든 결과를 보면서 항목마다 평가해 주세요. 실패나 일부로 표시한 항목만 고쳐서 다음 버전을 만들어요.</p>
+    <div id="v-list" class="checks"></div>
+    <label class="memo"><span>Notes · 추가로 눈에 띈 점</span><textarea id="v-memo" rows="3" placeholder="예) 인물이 화면에 들어오기 전에 영상이 끝남"></textarea></label>
+    <div class="actions">
+      <button class="primary" id="v-go">Build revision</button>
+      <span class="hint" id="v-summary"></span>
+    </div>
+  </section>
+  <!-- 아카이브 -->
+  <section id="v-archive" class="view">
+    <div class="vbar">
+      <div><h1 class="vh">Archive</h1><p class="lead" id="a-where"></p></div>
+      <button class="ghost sm" id="a-refresh" type="button">Refresh</button>
+    </div>
+    <div id="a-list" class="alist"></div>
+  </section>
+
+  <!-- 디자인 토큰 -->
+  <section id="v-tokens" class="view">
+    <h1 class="vh">Design tokens</h1>
+    <p class="lead">이 앱의 모든 색, 글자 크기, 모서리, 간격, 움직임은 <code>tokens/tokens.json</code> 한 파일에서 나와요. 값을 바꾸고 <code>npm run tokens</code>를 실행하면 화면 전체가 같이 바뀌어요.</p>
+    <div id="t-body"></div>
+  </section>
+</main>
+
+<!-- 복사 모드 / 진행 표시 -->
+<dialog id="dlg">
+  <div class="dlg">
+    <h2 id="d-title">Copy mode</h2>
+    <p id="d-text"></p>
+    <div class="dsec">
+      <div class="dhead"><span>1. 이 프롬프트를 복사해서 ChatGPT · Claude · Gemini에 붙여넣기</span><button class="ghost sm" id="d-copy">Copy</button></div>
+      <pre id="d-prompt"></pre>
+    </div>
+    <div class="dsec">
+      <div class="dhead"><span>2. 받은 JSON 답변을 여기에 붙여넣기</span></div>
+      <textarea id="d-answer" rows="6" placeholder='{ "concept": ... }'></textarea>
+      <p class="err" id="d-err"></p>
+    </div>
+    <div class="actions">
+      <button class="primary" id="d-ok">Apply</button>
+      <button class="ghost" id="d-cancel">Cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="busy" class="busy" hidden>
+  <div class="agent" role="status" aria-live="polite">
+    <div class="ahead"><span class="pulse"></span><b id="busy-t">Working</b><span id="busy-time" class="time">0.0s</span></div>
+    <ol id="busy-steps"></ol>
+    <p class="anote" id="busy-note"></p>
+  </div>
+</div>
+
+<script src="tokens.js"></script>
+<script src="prompts.js"></script>
+<script src="example.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
